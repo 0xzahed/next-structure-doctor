@@ -1,5 +1,7 @@
 # next-structure-doctor
 
+[![npm](https://img.shields.io/npm/v/next-structure-doctor)](https://www.npmjs.com/package/next-structure-doctor) [![CI](https://github.com/0xzahed/next-structure-doctor/actions/workflows/ci.yml/badge.svg)](https://github.com/0xzahed/next-structure-doctor/actions) [![license](https://img.shields.io/npm/l/next-structure-doctor)](LICENSE)
+
 Checks a Next.js **App Router** project against the official file conventions, tells you what is wrong in plain words with a docs link, and writes a fix plan.
 
 ```bash
@@ -97,6 +99,10 @@ Colocated files, `_private` folders, `@slots` and intercepting routes `(.)x` are
 import { runDoctor } from "next-structure-doctor";
 const { findings, summary } = runDoctor("./my-app", { ignore: ["route-no-methods"] });
 ```
+
+## Contributing
+
+Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). New rules need a link to the official docs page that defines the behaviour.
 
 ## License
 
