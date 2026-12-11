@@ -1,0 +1,64 @@
+{
+  "name": "next-structure-doctor",
+  "version": "0.1.0",
+  "description": "Checks a Next.js App Router project's folder structure against the official docs, explains each problem with a docs link, and writes a fix plan. Zero dependencies, JSON output for AI agents.",
+  "license": "MIT",
+  "author": "0xzahed (https://github.com/0xzahed)",
+  "keywords": [
+    "nextjs",
+    "next",
+    "app-router",
+    "lint",
+    "doctor",
+    "structure",
+    "cli",
+    "proxy",
+    "middleware",
+    "route-handlers"
+  ],
+  "type": "module",
+  "bin": {
+    "next-structure-doctor": "./dist/cli.js"
+  },
+  "main": "./dist/index.cjs",
+  "module": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "require": "./dist/index.cjs"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18.3"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "scripts": {
+    "build": "tsup",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "tsup": "^8.5.0",
+    "typescript": "^5.9.0",
+    "vitest": "^3.2.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/0xzahed/next-structure-doctor.git"
+  },
+  "homepage": "https://0xzahed.github.io/next-structure-doctor/",
+  "bugs": {
+    "url": "https://github.com/0xzahed/next-structure-doctor/issues"
+  }
+}

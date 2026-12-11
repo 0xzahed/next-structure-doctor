@@ -1,0 +1,24 @@
+import type { Rule } from "../types.js";
+import { defaultExport, duplicateAppDirs, errorClient, proxyRename, rootLayout, routeHandlers, specialFileNames } from "./files.js";
+import { dynamicSyntax, routeConflicts, slugNameMismatch } from "./routes.js";
+
+export const RULES: Rule[] = [rootLayout, defaultExport, errorClient, routeHandlers, specialFileNames, proxyRename, duplicateAppDirs, routeConflicts, slugNameMismatch, dynamicSyntax];
+
+export const RULE_IDS = [
+  "root-layout-missing",
+  "root-layout-html-body",
+  "missing-default-export",
+  "error-needs-use-client",
+  "route-extension",
+  "route-no-methods",
+  "special-file-name",
+  "middleware-renamed-to-proxy",
+  "middleware-and-proxy",
+  "two-app-directories",
+  "route-page-conflict",
+  "duplicate-route",
+  "app-pages-conflict",
+  "slug-name-mismatch",
+  "dynamic-segment-syntax",
+  "catch-all-not-last",
+] as const;

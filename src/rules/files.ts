@@ -1,0 +1,223 @@
+import { existsSync, readdirSync } from "node:fs";
+import { join } from "node:path";
+import { DOCS } from "../docs.js";
+import type { Context, Finding, Rule } from "../types.js";
+import { classify, exportsHttpMethod, hasDefaultExport, hasUseClient, split, SRC_EXT } from "../util.js";
+
+const rel = (ctx: Context, f: string) => `${ctx.appDir}/${f}`;
+
+export const rootLayout: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  const layouts = new Set(ctx.appFiles.filter((f) => SRC_EXT.test(f) && split(f).name === "layout").map((f) => split(f).dir));
+  const pageDirs = ctx.appFiles
+    .filter((f) => SRC_EXT.test(f) && split(f).name === "page")
+    .map((f) => split(f).dir)
+    .filter((d) => !d.split("/").some((s) => ["private", "slot", "intercept"].includes(classify(s).kind)));
+  if (!pageDirs.length) return [];
+
+  // The root layout of a page is the top-most layout among its ancestors. It may live in a route group or a
+  // dynamic segment such as app/[lang]/layout.tsx when there is no app/layout.tsx.
+  const topLayoutOf = (dir: string): string | null => {
+    const parts = dir ? dir.split("/") : [];
+    for (let i = 0; i <= parts.length; i++) {
+      const d = parts.slice(0, i).join("/");
+      if (layouts.has(d)) return d;
+    }
+    return null;
+  };
+  const orphans = pageDirs.filter((d) => topLayoutOf(d) === null);
+  if (orphans.length) {
+    const sample = orphans.slice(0, 3).map((d) => `${ctx.appDir}/${d ? d + "/" : ""}page`).join(", ");
+    findings.push({
+      rule: "root-layout-missing",
+      severity: "error",
+      file: ctx.appDir,
+      message: `${orphans.length} page(s) have no layout above them (for example ${sample}), so there is no root layout.`,
+      fix: `Create ${ctx.appDir}/layout.tsx that returns <html> and <body> around {children}.`,
+      docs: DOCS.layout,
+    });
+  }
+  const roots = new Set(pageDirs.map(topLayoutOf).filter((d): d is string => d !== null));
+  for (const d of roots) {
+    const file = `${ctx.appDir}/${ctx.appFiles.find((f) => split(f).dir === d && split(f).name === "layout" && SRC_EXT.test(f))}`;
+    const src = ctx.read(file);
+    const hasHtml = /<html[\s>]/.test(src);
+    const hasBody = /<body[\s>]/.test(src);
+    if (!hasHtml || !hasBody) {
+      findings.push({
+        rule: "root-layout-html-body",
+        severity: "error",
+        file,
+        message: `The root layout is missing ${[!hasHtml && "<html>", !hasBody && "<body>"].filter(Boolean).join(" and ")}.`,
+        fix: "Render <html> and <body> in the root layout. Nested layouts must not render them.",
+        docs: DOCS.layout,
+      });
+    }
+  }
+  return findings;
+};
+
+const NEEDS_DEFAULT = new Set(["page", "layout", "loading", "not-found", "template", "default"]);
+
+export const defaultExport: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  for (const f of ctx.appFiles) {
+    const { dir, name } = split(f);
+    if (!SRC_EXT.test(f) || !NEEDS_DEFAULT.has(name)) continue;
+    if (dir.split("/").some((s) => classify(s).kind === "private")) continue;
+    if (!hasDefaultExport(ctx.read(rel(ctx, f)))) {
+      findings.push({
+        rule: "missing-default-export",
+        severity: "error",
+        file: rel(ctx, f),
+        message: `${name} files must default-export a React component.`,
+        fix: `Add "export default function ${name === "not-found" ? "NotFound" : name[0]!.toUpperCase() + name.slice(1).replace(/-./g, (m) => m[1]!.toUpperCase())}() { ... }".`,
+        docs: name === "layout" ? DOCS.layout : name === "not-found" ? DOCS.notFound : DOCS.page,
+      });
+    }
+  }
+  return findings;
+};
+
+export const errorClient: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  for (const f of ctx.appFiles) {
+    const { name } = split(f);
+    if (!SRC_EXT.test(f) || (name !== "error" && name !== "global-error")) continue;
+    if (!hasUseClient(ctx.read(rel(ctx, f)))) {
+      findings.push({
+        rule: "error-needs-use-client",
+        severity: "error",
+        file: rel(ctx, f),
+        message: `${name} files are error boundaries and must be Client Components.`,
+        fix: `Add 'use client' as the first line of the file.`,
+        docs: DOCS.error,
+      });
+    }
+  }
+  return findings;
+};
+
+export const routeHandlers: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  for (const f of ctx.appFiles) {
+    const { name, ext } = split(f);
+    if (name !== "route" || !SRC_EXT.test(f)) continue;
+    if (ext === ".tsx" || ext === ".jsx") {
+      findings.push({
+        rule: "route-extension",
+        severity: "warning",
+        file: rel(ctx, f),
+        message: `Route handlers are documented as .js or .ts files, not ${ext}.`,
+        fix: `Rename it to route${ext === ".tsx" ? ".ts" : ".js"}. Route handlers return a Response and contain no JSX.`,
+        docs: DOCS.route,
+      });
+    }
+    if (!exportsHttpMethod(ctx.read(rel(ctx, f)))) {
+      findings.push({
+        rule: "route-no-methods",
+        severity: "warning",
+        file: rel(ctx, f),
+        message: "This route file does not export any HTTP method handler (GET, POST, ...).",
+        fix: "Export at least one handler, for example: export async function GET() { return Response.json({}) }.",
+        docs: DOCS.route,
+      });
+    }
+  }
+  return findings;
+};
+
+const KNOWN = ["page", "layout", "loading", "error", "global-error", "not-found", "template", "default", "route"];
+const MISSPELLINGS: Record<string, string> = {
+  notfound: "not-found",
+  not_found: "not-found",
+  "404": "not-found",
+  globalerror: "global-error",
+  global_error: "global-error",
+  errors: "error",
+  pages: "page",
+  layouts: "layout",
+  loader: "loading",
+};
+
+export const specialFileNames: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  for (const f of ctx.appFiles) {
+    const { dir, name, ext } = split(f);
+    if (!SRC_EXT.test(f)) continue;
+    if (dir.split("/").some((s) => classify(s).kind === "private")) continue;
+    if (KNOWN.includes(name)) continue;
+    const lower = name.toLowerCase();
+    const target = KNOWN.includes(lower) ? lower : MISSPELLINGS[lower];
+    if (!target) continue;
+    // a lone "404" or "pages" file name next to normal files is a likely mistake; only suggest, never autofix names that could be intentional
+    const caseOnly = KNOWN.includes(lower);
+    const to = `${dir ? dir + "/" : ""}${target}${ext}`;
+    const taken = ctx.appFiles.includes(to);
+    findings.push({
+      rule: "special-file-name",
+      severity: "warning",
+      file: rel(ctx, f),
+      message: `"${split(f).base}" looks like the ${target} file convention but the name does not match, so Next.js ignores it.`,
+      fix: `Rename it to ${target}${ext}${taken ? " (a file with that name already exists, merge them first)" : ""}.`,
+      docs: DOCS.structure,
+      ...(caseOnly && !taken ? { autofix: { kind: "rename" as const, from: rel(ctx, f), to: rel(ctx, to) } } : {}),
+    });
+  }
+  return findings;
+};
+
+export const proxyRename: Rule = (ctx) => {
+  const findings: Finding[] = [];
+  const mw = ctx.topFiles.filter((f) => /^(?:src\/)?middleware\.(?:js|ts|mjs)$/.test(f));
+  const px = ctx.topFiles.filter((f) => /^(?:src\/)?proxy\.(?:js|ts|mjs)$/.test(f));
+  if (ctx.nextMajor !== null && ctx.nextMajor < 16) return [];
+  for (const f of mw) {
+    if (px.length) {
+      findings.push({
+        rule: "middleware-and-proxy",
+        severity: "error",
+        file: f,
+        message: `Both ${f} and ${px[0]} exist. Next.js 16 does not allow both.`,
+        fix: `Move the logic into ${px[0]} and delete ${f}.`,
+        docs: DOCS.proxy,
+      });
+      continue;
+    }
+    const ext = f.slice(f.lastIndexOf("."));
+    const to = f.replace(/middleware\.[^.]+$/, `proxy${ext}`);
+    const src = ctx.read(f);
+    const named = /\bexport\s+(?:async\s+)?(?:function|const)\s+middleware\b/.test(src);
+    const other = /\bexport\s*\{[^}]*\bmiddleware\b/.test(src);
+    findings.push({
+      rule: "middleware-renamed-to-proxy",
+      severity: "warning",
+      file: f,
+      message: "The middleware file convention is deprecated and renamed to proxy.",
+      fix: `Rename ${f} to ${to}${named ? " and rename the exported function to proxy" : other ? ' and export it as "proxy"' : ""}.`,
+      docs: DOCS.proxy,
+      ...(other ? {} : { autofix: { kind: "rename" as const, from: f, to, ...(named ? { rewriteExport: { from: "middleware", to: "proxy" } } : {}) } }),
+    });
+  }
+  return findings;
+};
+
+export const duplicateAppDirs: Rule = (ctx) => {
+  const has = (d: string) => existsSync(join(ctx.root, d)) && readdirSync(join(ctx.root, d)).length > 0;
+  if (!(has("app") && has("src/app"))) return [];
+  return [
+    {
+      rule: "two-app-directories",
+      severity: "warning",
+      file: "src/app",
+      message: "Both app and src/app exist. Next.js only uses one of them (the root app directory wins), so the other is dead code.",
+      fix: "Merge them into a single app directory and delete the other.",
+      docs: DOCS.structure,
+    },
+  ];
+};
