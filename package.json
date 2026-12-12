@@ -1,20 +1,28 @@
 {
   "name": "next-structure-doctor",
-  "version": "0.1.0",
-  "description": "Checks a Next.js App Router project's folder structure against the official docs, explains each problem with a docs link, and writes a fix plan. Zero dependencies, JSON output for AI agents.",
+  "version": "0.1.1",
+  "description": "Lint your Next.js App Router folder structure against the official docs. CLI with JSON output for AI coding agents, fix plans, zero dependencies.",
   "license": "MIT",
   "author": "0xzahed (https://github.com/0xzahed)",
   "keywords": [
     "nextjs",
-    "next",
+    "next.js",
     "app-router",
-    "lint",
+    "nextjs-linter",
+    "project-structure",
+    "folder-structure",
+    "static-analysis",
     "doctor",
-    "structure",
     "cli",
     "proxy",
     "middleware",
-    "route-handlers"
+    "route-handlers",
+    "ai-agents",
+    "llm",
+    "claude-code",
+    "cursor",
+    "code-quality",
+    "developer-tools"
   ],
   "type": "module",
   "bin": {
@@ -33,7 +41,8 @@
   "files": [
     "dist",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "llms.txt"
   ],
   "engines": {
     "node": ">=18.3"

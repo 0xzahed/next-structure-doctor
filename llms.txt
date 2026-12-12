@@ -1,0 +1,17 @@
+# next-structure-doctor
+
+> CLI that checks a Next.js App Router project's folder structure against the official Next.js docs and explains each problem with a docs link. Zero runtime dependencies. Machine-readable JSON output for AI coding agents.
+
+Use it when: a Next.js app has broken routing, a missing root layout, a route.ts that conflicts with page.tsx, a middleware.ts that should be proxy.ts, duplicate routes, or invalid dynamic segments, and you want a fast structural check without a full build.
+
+Run: npx next-structure-doctor
+Agent-friendly: npx next-structure-doctor --json   (exit code 0 clean, 1 findings, 2 usage error)
+Fix plan: npx next-structure-doctor --plan
+Safe auto-fixes: npx next-structure-doctor --fix --dry-run
+
+Checks 16 rules (root layout, default exports, route/page conflicts, middleware to proxy rename, dynamic segment syntax, catch-all position and more). It is pattern matching on files, not a TypeScript parse, and it validated clean against 88 official Next.js examples.
+
+- npm: https://www.npmjs.com/package/next-structure-doctor
+- Source: https://github.com/0xzahed/next-structure-doctor
+- Docs: https://0xzahed.github.io/next-structure-doctor/
+- License: MIT

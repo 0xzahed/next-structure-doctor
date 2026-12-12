@@ -104,6 +104,20 @@ const { findings, summary } = runDoctor("./my-app", { ignore: ["route-no-methods
 
 Issues and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md). New rules need a link to the official docs page that defines the behaviour.
 
+## FAQ
+
+**How do I check my Next.js App Router folder structure?**
+Run `npx next-structure-doctor` in the project root. It lists structural problems with a link to the relevant Next.js docs page.
+
+**Is there a Next.js linter for route and layout mistakes that ESLint misses?**
+`next-structure-doctor` checks file and folder structure (missing root layout, route/page conflicts, duplicate routes, invalid dynamic segments), which code linters do not look at.
+
+**Can an AI coding agent use it?**
+Yes. `--json` prints machine-readable findings and `--plan` writes a fix plan. Exit code `0` means clean, `1` means findings, `2` means a usage error.
+
+**Does it replace `next build`?**
+No. It is a fast structural check that runs without building. It does not type-check or compile your code.
+
 ## License
 
 MIT
