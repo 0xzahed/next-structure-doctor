@@ -58,7 +58,7 @@ export const rootLayout: Rule = (ctx) => {
   return findings;
 };
 
-const NEEDS_DEFAULT = new Set(["page", "layout", "loading", "not-found", "template", "default"]);
+const NEEDS_DEFAULT = new Set(["page", "layout", "loading", "not-found", "template", "default", "error", "global-error"]);
 
 export const defaultExport: Rule = (ctx) => {
   if (!ctx.appDir) return [];
@@ -74,7 +74,7 @@ export const defaultExport: Rule = (ctx) => {
         file: rel(ctx, f),
         message: `${name} files must default-export a React component.`,
         fix: `Add "export default function ${name === "not-found" ? "NotFound" : name[0]!.toUpperCase() + name.slice(1).replace(/-./g, (m) => m[1]!.toUpperCase())}() { ... }".`,
-        docs: name === "layout" ? DOCS.layout : name === "not-found" ? DOCS.notFound : DOCS.page,
+        docs: name === "layout" ? DOCS.layout : name === "not-found" ? DOCS.notFound : name === "error" || name === "global-error" ? DOCS.error : name === "default" ? DOCS.defaultFile : DOCS.page,
       });
     }
   }
@@ -97,6 +97,54 @@ export const errorClient: Rule = (ctx) => {
         docs: DOCS.error,
       });
     }
+  }
+  return findings;
+};
+
+export const globalErrorHtml: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  for (const f of ctx.appFiles) {
+    const { dir, name } = split(f);
+    if (dir !== "" || name !== "global-error" || !SRC_EXT.test(f)) continue;
+    const src = ctx.read(rel(ctx, f));
+    const hasHtml = /<html[\s>]/.test(src);
+    const hasBody = /<body[\s>]/.test(src);
+    if (!hasHtml || !hasBody) {
+      findings.push({
+        rule: "global-error-html-body",
+        severity: "error",
+        file: rel(ctx, f),
+        message: `global-error replaces the root layout when it renders, so it must define ${[!hasHtml && "<html>", !hasBody && "<body>"].filter(Boolean).join(" and ")} itself.`,
+        fix: "Return <html><body>...</body></html> from global-error.",
+        docs: DOCS.error,
+      });
+    }
+  }
+  return findings;
+};
+
+export const slotDefault: Rule = (ctx) => {
+  if (!ctx.appDir) return [];
+  const findings: Finding[] = [];
+  const have = new Set(ctx.appFiles.filter((f) => SRC_EXT.test(f) && split(f).name === "default").map((f) => split(f).dir));
+  const slots = new Set<string>();
+  for (const f of ctx.appFiles) {
+    const parts = split(f).dir.split("/").filter(Boolean);
+    const i = parts.findIndex((s) => classify(s).kind === "slot");
+    if (i < 0 || parts.slice(0, i).some((s) => classify(s).kind === "private")) continue;
+    slots.add(parts.slice(0, i + 1).join("/"));
+  }
+  for (const slot of [...slots].sort()) {
+    if (have.has(slot)) continue;
+    findings.push({
+      rule: "parallel-slot-missing-default",
+      severity: ctx.nextMajor !== null && ctx.nextMajor >= 16 ? "error" : "warning",
+      file: rel(ctx, slot),
+      message: `The parallel route slot ${slot.split("/").pop()} has no default file. Next.js 16 fails the build without it, and older versions show a 404 on unmatched navigation.`,
+      fix: `Create ${ctx.appDir}/${slot}/default.tsx that returns null or a fallback.`,
+      docs: DOCS.defaultFile,
+    });
   }
   return findings;
 };

@@ -8,5 +8,7 @@ export const DOCS = {
   proxy: `${B}/api-reference/file-conventions/proxy`,
   dynamic: `${B}/api-reference/file-conventions/dynamic-routes`,
   routeGroups: `${B}/api-reference/file-conventions/route-groups`,
+  parallel: `${B}/api-reference/file-conventions/parallel-routes`,
+  defaultFile: `${B}/api-reference/file-conventions/default`,
   notFound: `${B}/api-reference/file-conventions/not-found`,
 } as const;

@@ -1,6 +1,6 @@
 {
   "name": "next-structure-doctor",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "Lint your Next.js App Router folder structure against the official docs. CLI with JSON output for AI coding agents, fix plans, zero dependencies.",
   "license": "MIT",
   "author": "0xzahed (https://github.com/0xzahed)",

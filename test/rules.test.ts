@@ -16,8 +16,10 @@ describe("healthy projects", () => {
         "src/app/(auth)/layout.tsx": LAYOUT,
         "src/app/(auth)/login/page.tsx": PAGE,
         "src/app/@modal/page.tsx": PAGE,
+        "src/app/@modal/default.tsx": "export default function D(){ return null }",
         "src/app/_components/Page.tsx": PAGE,
         "src/app/(shop)/@cart/(.)item/page.tsx": PAGE,
+        "src/app/(shop)/@cart/default.tsx": "export default function D(){ return null }",
       }),
     ).toEqual([]);
   });
@@ -51,7 +53,16 @@ describe("export rules", () => {
     const base = { "app/layout.tsx": LAYOUT, "app/page.tsx": PAGE };
     expect(rules({ ...base, "app/error.tsx": PAGE })).toContain("error-needs-use-client");
     expect(rules({ ...base, "app/error.tsx": `// boundary\n/* x */\n'use client'\n${PAGE}` })).toEqual([]);
-    expect(rules({ ...base, "app/global-error.tsx": `"use client"\n${PAGE}` })).toEqual([]);
+    expect(rules({ ...base, "app/global-error.tsx": `"use client"\n${LAYOUT}` })).toEqual([]);
+  });
+  it("global-error must render html and body", () => {
+    const base = { "app/layout.tsx": LAYOUT, "app/page.tsx": PAGE };
+    const r = rules({ ...base, "app/global-error.tsx": `"use client"\n${PAGE}` });
+    expect(r).toEqual(["global-error-html-body"]);
+  });
+  it("requires a default export in error files", () => {
+    const base = { "app/layout.tsx": LAYOUT, "app/page.tsx": PAGE };
+    expect(rules({ ...base, "app/error.tsx": `"use client"\nexport function E(){return null}` })).toEqual(["missing-default-export"]);
   });
 });
 
@@ -80,7 +91,7 @@ describe("route conflicts", () => {
     expect(f[0]?.message).toContain("/about");
   });
   it("parallel slot page next to parent page is fine", () => {
-    expect(rules({ ...base, "app/page.tsx": PAGE, "app/@team/page.tsx": PAGE })).toEqual([]);
+    expect(rules({ ...base, "app/page.tsx": PAGE, "app/@team/page.tsx": PAGE, "app/@team/default.tsx": PAGE })).toEqual([]);
   });
   it("app vs pages", () => {
     expect(rules({ ...base, "app/about/page.tsx": PAGE, "pages/about.tsx": PAGE })).toContain("app-pages-conflict");
@@ -170,5 +181,22 @@ describe("regressions found on official Next.js examples", () => {
   });
   it("still checks html/body in that layout", () => {
     expect(rules({ "app/[lang]/layout.tsx": "export default function L({children}){return children}", "app/[lang]/page.tsx": PAGE })).toEqual(["root-layout-html-body"]);
+  });
+});
+
+describe("parallel route slots", () => {
+  const base = { "app/layout.tsx": LAYOUT, "app/page.tsx": PAGE, "app/@team/page.tsx": PAGE };
+  it("errors on Next 16 and warns on older versions when a slot has no default", () => {
+    const r16 = runDoctor(project(base)).findings.find((f) => f.rule === "parallel-slot-missing-default");
+    expect(r16?.severity).toBe("error");
+    const r15 = runDoctor(project(base, { dependencies: { next: "15.2.0" } })).findings.find((f) => f.rule === "parallel-slot-missing-default");
+    expect(r15?.severity).toBe("warning");
+  });
+  it("accepts a slot with default.tsx, including nested slot routes", () => {
+    expect(rules({ ...base, "app/@team/default.tsx": "export default function D(){return null}", "app/@team/settings/page.tsx": PAGE })).toEqual([]);
+  });
+  it("reports each slot once", () => {
+    const r = rules({ ...base, "app/@team/a/page.tsx": PAGE, "app/@team/b/page.tsx": PAGE });
+    expect(r.filter((x) => x === "parallel-slot-missing-default")).toHaveLength(1);
   });
 });

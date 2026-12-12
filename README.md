@@ -69,8 +69,10 @@ Tell your agent: "run `npx next-structure-doctor --json`, fix every finding, run
 | --- | --- | --- |
 | `root-layout-missing` | error | pages exist but no layout sits above them |
 | `root-layout-html-body` | error | the root layout does not render `<html>` and `<body>` |
-| `missing-default-export` | error | page, layout, loading, not-found, template or default without a default export |
+| `missing-default-export` | error | page, layout, loading, not-found, template, default, error or global-error without a default export |
 | `error-needs-use-client` | error | `error` or `global-error` without `'use client'` |
+| `global-error-html-body` | error | `global-error` does not render its own `<html>` and `<body>` |
+| `parallel-slot-missing-default` | error on Next 16, warning before | a parallel route `@slot` has no `default` file |
 | `route-page-conflict` | error | `page` and `route` resolve to the same URL |
 | `duplicate-route` | error | two files resolve to the same URL (for example through route groups) |
 | `app-pages-conflict` | error | same URL in `app` and `pages` |
