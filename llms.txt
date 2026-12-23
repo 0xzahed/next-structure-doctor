@@ -6,10 +6,11 @@ Use it when: a Next.js app has broken routing, a missing root layout, a route.ts
 
 Run: npx next-structure-doctor
 Agent-friendly: npx next-structure-doctor --json   (exit code 0 clean, 1 findings, 2 usage error)
+GitHub annotations: npx next-structure-doctor --github
 Fix plan: npx next-structure-doctor --plan
 Safe auto-fixes: npx next-structure-doctor --fix --dry-run
 
-Checks 18 rules (root layout, default exports, global-error html/body, parallel route slot defaults, route/page conflicts, middleware to proxy rename, dynamic segment syntax, catch-all position and more). It is pattern matching on files, not a TypeScript parse, and it validated clean against 88 official Next.js examples.
+Checks 19 rules (root layout, default exports, global-error html/body, parallel route slot defaults, route/page conflicts, middleware to proxy rename, dynamic segment syntax, catch-all position and more). It is pattern matching on files, not a TypeScript parse, and it validated clean against 88 official Next.js examples.
 
 - npm: https://www.npmjs.com/package/next-structure-doctor
 - Source: https://github.com/0xzahed/next-structure-doctor

@@ -1,9 +1,9 @@
 import { writeFileSync } from "node:fs";
-import { join, resolve } from "node:path";
+import { join, relative, resolve, sep } from "node:path";
 import { parseArgs } from "node:util";
 import { runDoctor } from "./doctor.js";
 import { applyFixes, isGitClean } from "./fix.js";
-import { formatPlan, formatText, makeStyle } from "./format.js";
+import { formatGithub, formatPlan, formatText, makeStyle } from "./format.js";
 import { RULE_IDS } from "./rules/index.js";
 
 declare const __VERSION__: string;
@@ -14,6 +14,7 @@ Checks a Next.js App Router project's structure against the official docs.
 Usage: next-structure-doctor [project-dir] [options]
 
   --json              print machine-readable JSON (for CI and AI agents)
+  --github            print GitHub Actions annotations (shown on the pull request)
   --plan              also write PLAN.md with a step-by-step fix plan
   --plan-file <path>  where to write the plan (default: PLAN.md in the project)
   --fix               apply the safe automatic fixes (renames only)
@@ -37,6 +38,7 @@ function main(): number {
       allowPositionals: true,
       options: {
         json: { type: "boolean" },
+        github: { type: "boolean" },
         plan: { type: "boolean" },
         "plan-file": { type: "string" },
         fix: { type: "boolean" },
@@ -71,6 +73,11 @@ function main(): number {
     return 2;
   }
 
+  if (values.json && values.github) {
+    process.stderr.write("Use either --json or --github, not both\n");
+    return 2;
+  }
+
   const root = resolve(positionals[0] ?? process.cwd());
   const color = !values["no-color"] && !process.env.NO_COLOR && !!process.stdout.isTTY && !values.json;
   let result = runDoctor(root, { ignore: values.ignore, appDir: values["app-dir"] });
@@ -93,7 +100,11 @@ function main(): number {
   if (values.plan) writeFileSync(values["plan-file"] ? resolve(values["plan-file"]) : join(root, "PLAN.md"), formatPlan(result));
 
   if (values.json) process.stdout.write(JSON.stringify({ ...result, ...(fixOut ? { fix: fixOut } : {}) }, null, 2) + "\n");
-  else {
+  else if (values.github) {
+    // annotations need paths from the repository root, which differs from the project in a monorepo
+    const path = relative(process.env.GITHUB_WORKSPACE ?? process.cwd(), root).split(sep).join("/");
+    process.stdout.write(formatGithub(result, path && !path.startsWith("..") ? `${path}/` : ""));
+  } else {
     const st = makeStyle(color);
     process.stdout.write(formatText(result, st));
     if (fixOut) {
