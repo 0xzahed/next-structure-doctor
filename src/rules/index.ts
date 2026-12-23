@@ -16,6 +16,7 @@ export const RULE_IDS = [
   "special-file-name",
   "middleware-renamed-to-proxy",
   "middleware-and-proxy",
+  "proxy-runtime-config",
   "two-app-directories",
   "route-page-conflict",
   "duplicate-route",

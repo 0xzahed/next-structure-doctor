@@ -10,7 +10,7 @@ npx next-structure-doctor
 
 - Zero dependencies, Node 18.3+
 - Every finding links to the Next.js docs page that defines the rule
-- `--json` output for CI and AI coding agents, `--plan` writes `PLAN.md`
+- `--json` output for CI and AI coding agents, `--github` annotations on pull requests, `--plan` writes `PLAN.md`
 - `--fix` only renames files, and only when your git tree is clean
 - Tested against 88 official Next.js examples with no false positives
 
@@ -40,6 +40,7 @@ warning middleware.ts  middleware-renamed-to-proxy
 next-structure-doctor [project-dir] [options]
 
   --json              machine-readable JSON
+  --github            GitHub Actions annotations, shown on the pull request
   --plan              also write PLAN.md (--plan-file <path> to choose where)
   --fix               apply safe automatic fixes (renames only)
   --dry-run           with --fix: show what would change
@@ -55,8 +56,10 @@ Exit codes: `0` ok, `1` findings at or above `--fail-on`, `2` usage or setup pro
 ### In CI
 
 ```yaml
-- run: npx next-structure-doctor --fail-on warning
+- run: npx next-structure-doctor --github --fail-on warning
 ```
+
+`--github` puts every finding on the file in the pull request. Leave it out for plain text.
 
 ### For AI agents
 
@@ -80,7 +83,8 @@ Tell your agent: "run `npx next-structure-doctor --json`, fix every finding, run
 | `dynamic-segment-syntax` | error | `[[slug]]`, unbalanced brackets |
 | `catch-all-not-last` | error | routes nested below `[...slug]` |
 | `middleware-and-proxy` | error | both `middleware` and `proxy` exist (Next.js 16) |
-| `middleware-renamed-to-proxy` | warning | `middleware.ts` on Next.js 16+, auto-fixable |
+| `proxy-runtime-config` | error | `proxy` sets `runtime`, which Next.js rejects |
+| `middleware-renamed-to-proxy` | warning | `middleware.ts` on Next.js 16+, auto-fixable. Not reported when it sets the Edge runtime, which `proxy` does not support |
 | `special-file-name` | warning | `Page.tsx`, `not_found.tsx` and similar names Next.js ignores; wrong-case names are auto-fixable |
 | `route-extension` | warning | `route.tsx` / `route.jsx` (docs list `.js` and `.ts`) |
 | `route-no-methods` | warning | route file exports no HTTP method |

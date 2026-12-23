@@ -2,7 +2,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import type { Context } from "./types.js";
 
-const SKIP = new Set(["node_modules", ".git", ".next", ".turbo", ".vercel", "dist", "coverage"]);
+// Only used inside app and pages, where every other folder name, such as "dist" or "coverage", is a valid route.
+const SKIP = new Set(["node_modules", ".git", ".next", ".turbo", ".vercel"]);
 
 function walk(abs: string, rel = ""): string[] {
   const out: string[] = [];

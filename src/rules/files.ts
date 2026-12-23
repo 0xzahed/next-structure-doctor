@@ -220,11 +220,30 @@ export const specialFileNames: Rule = (ctx) => {
   return findings;
 };
 
+/** The value of `runtime` in the exported `config` object, or null. Comments are removed first. */
+function configRuntime(src: string): string | null {
+  const code = src.replace(/\/\*[\s\S]*?\*\/|(^|[^:])\/\/[^\n]*/g, "$1");
+  const at = /\bexport\s+const\s+config\b/.exec(code);
+  const m = at && /\bruntime\s*:\s*(['"`])([\w-]+)\1/.exec(code.slice(at.index));
+  return m ? m[2]! : null;
+}
+
 export const proxyRename: Rule = (ctx) => {
   const findings: Finding[] = [];
   const mw = ctx.topFiles.filter((f) => /^(?:src\/)?middleware\.(?:js|ts|mjs)$/.test(f));
   const px = ctx.topFiles.filter((f) => /^(?:src\/)?proxy\.(?:js|ts|mjs)$/.test(f));
   if (ctx.nextMajor !== null && ctx.nextMajor < 16) return [];
+  for (const f of px) {
+    if (configRuntime(ctx.read(f)) === null) continue;
+    findings.push({
+      rule: "proxy-runtime-config",
+      severity: "error",
+      file: f,
+      message: "proxy always runs on the Node.js runtime. Setting runtime in its config throws an error.",
+      fix: `Remove runtime from the config in ${f}. If you need the Edge runtime, keep the file as middleware instead.`,
+      docs: DOCS.proxy,
+    });
+  }
   for (const f of mw) {
     if (px.length) {
       findings.push({
@@ -240,6 +259,9 @@ export const proxyRename: Rule = (ctx) => {
     const ext = f.slice(f.lastIndexOf("."));
     const to = f.replace(/middleware\.[^.]+$/, `proxy${ext}`);
     const src = ctx.read(f);
+    const runtime = configRuntime(src);
+    // proxy does not support the Edge runtime, so the docs say to keep middleware in that case
+    if (runtime === "edge" || runtime === "experimental-edge") continue;
     const named = /\bexport\s+(?:async\s+)?(?:function|const)\s+middleware\b/.test(src);
     const other = /\bexport\s*\{[^}]*\bmiddleware\b/.test(src);
     findings.push({
@@ -247,9 +269,9 @@ export const proxyRename: Rule = (ctx) => {
       severity: "warning",
       file: f,
       message: "The middleware file convention is deprecated and renamed to proxy.",
-      fix: `Rename ${f} to ${to}${named ? " and rename the exported function to proxy" : other ? ' and export it as "proxy"' : ""}.`,
+      fix: `Rename ${f} to ${to}${named ? " and rename the exported function to proxy" : other ? ' and export it as "proxy"' : ""}${runtime ? ", then remove runtime from its config, because proxy does not accept that option" : ""}.`,
       docs: DOCS.proxy,
-      ...(other ? {} : { autofix: { kind: "rename" as const, from: f, to, ...(named ? { rewriteExport: { from: "middleware", to: "proxy" } } : {}) } }),
+      ...(other || runtime ? {} : { autofix: { kind: "rename" as const, from: f, to, ...(named ? { rewriteExport: { from: "middleware", to: "proxy" } } : {}) } }),
     });
   }
   return findings;
