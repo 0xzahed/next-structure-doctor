@@ -10,7 +10,7 @@ GitHub annotations: npx next-structure-doctor --github
 Fix plan: npx next-structure-doctor --plan
 Safe auto-fixes: npx next-structure-doctor --fix --dry-run
 
-Checks 19 rules (root layout, default exports, global-error html/body, parallel route slot defaults, route/page conflicts, middleware to proxy rename, dynamic segment syntax, catch-all position and more). It is pattern matching on files, not a TypeScript parse, and it validated clean against 88 official Next.js examples.
+Checks 20 rules (root layout, default exports, global-error html/body, parallel route slot defaults, route/page conflicts, middleware to proxy rename, dynamic segment syntax, catch-all position and more). It is pattern matching on files, not a TypeScript parse, and it validated clean against 88 official Next.js examples.
 
 - npm: https://www.npmjs.com/package/next-structure-doctor
 - Source: https://github.com/0xzahed/next-structure-doctor

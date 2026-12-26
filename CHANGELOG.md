@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 - 2026-12-26
+
+Fixed
+
+- `root-layout-html-body` no longer reports a root layout that gets `<html>` and `<body>` from a component it renders, or from a nested layout such as `app/[locale]/layout.tsx`. When only some pages are covered, it names one that is not.
+- `global-error-html-body` also follows components.
+
+Added
+
+- New rule `optional-catch-all-conflict`: `/s/page.tsx` next to `/s/[[...slug]]/page.tsx`, or `[...slug]` next to `[[...slug]]`. `next build` fails on both.
+- Both rules were compared with 15 real `next build` runs on Next.js 16, and give no warnings on the 88 official App Router examples.
+
 ## 0.3.0 - 2026-12-23
 
 Fixed

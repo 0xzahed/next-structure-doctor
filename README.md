@@ -71,13 +71,14 @@ Tell your agent: "run `npx next-structure-doctor --json`, fix every finding, run
 | Rule | Severity | What it catches |
 | --- | --- | --- |
 | `root-layout-missing` | error | pages exist but no layout sits above them |
-| `root-layout-html-body` | error | the root layout does not render `<html>` and `<body>` |
+| `root-layout-html-body` | error | no layout renders `<html>` and `<body>` for a page. Components that the layout uses and nested layouts such as `app/[locale]/layout` count |
 | `missing-default-export` | error | page, layout, loading, not-found, template, default, error or global-error without a default export |
 | `error-needs-use-client` | error | `error` or `global-error` without `'use client'` |
 | `global-error-html-body` | error | `global-error` does not render its own `<html>` and `<body>` |
 | `parallel-slot-missing-default` | error on Next 16, warning before | a parallel route `@slot` has no `default` file |
 | `route-page-conflict` | error | `page` and `route` resolve to the same URL |
 | `duplicate-route` | error | two files resolve to the same URL (for example through route groups) |
+| `optional-catch-all-conflict` | error | `[[...slug]]` next to a page of the parent URL or next to `[...slug]`. `next build` fails |
 | `app-pages-conflict` | error | same URL in `app` and `pages` |
 | `slug-name-mismatch` | error | `[id]` and `[slug]` at the same level |
 | `dynamic-segment-syntax` | error | `[[slug]]`, unbalanced brackets |
