@@ -123,13 +123,14 @@ next-structure-doctor  app dir: app  next@16
 <thead><tr><th>Rule</th><th>Level</th><th>Catches</th></tr></thead>
 <tbody>
 <tr><td>root-layout-missing</td><td class="sev-e">error</td><td>Pages with no layout above them</td></tr>
-<tr><td>root-layout-html-body</td><td class="sev-e">error</td><td>Root layout without html and body</td></tr>
+<tr><td>root-layout-html-body</td><td class="sev-e">error</td><td>A page without html and body from any layout</td></tr>
 <tr><td>missing-default-export</td><td class="sev-e">error</td><td>page, layout, loading, not-found, error without a default export</td></tr>
 <tr><td>error-needs-use-client</td><td class="sev-e">error</td><td>error and global-error that are not Client Components</td></tr>
 <tr><td>global-error-html-body</td><td class="sev-e">error</td><td>global-error without its own html and body</td></tr>
 <tr><td>parallel-slot-missing-default</td><td class="sev-e">error</td><td>A parallel route @slot with no default file (warning before Next.js 16)</td></tr>
 <tr><td>route-page-conflict</td><td class="sev-e">error</td><td>A page and a route handler on the same URL</td></tr>
 <tr><td>duplicate-route</td><td class="sev-e">error</td><td>Two files on one URL, often through route groups</td></tr>
+<tr><td>optional-catch-all-conflict</td><td class="sev-e">error</td><td>[[...slug]] next to a page of the parent URL</td></tr>
 <tr><td>app-pages-conflict</td><td class="sev-e">error</td><td>Same URL in app and pages</td></tr>
 <tr><td>slug-name-mismatch</td><td class="sev-e">error</td><td>[id] and [slug] at the same level</td></tr>
 <tr><td>dynamic-segment-syntax</td><td class="sev-e">error</td><td>[[slug]], unbalanced brackets</td></tr>

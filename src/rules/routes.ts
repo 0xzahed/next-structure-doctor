@@ -92,6 +92,28 @@ export const routeConflicts: Rule = (ctx) => {
   return findings;
 };
 
+/** Next.js refuses to build when an optional catch-all shares its parent URL, because /s/[[...slug]] already answers /s. */
+export const optionalCatchAllConflict: Rule = (ctx) => {
+  const findings: Finding[] = [];
+  const routes = collectRoutes(ctx);
+  for (const optional of routes) {
+    if (!optional.key.endsWith("/[[...]]")) continue;
+    const parent = optional.key.slice(0, -"/[[...]]".length);
+    // the app and pages directories are checked separately by Next.js, and a page in app next to a catch-all in pages is allowed
+    const others = routes.filter((r) => r.source === optional.source && (r.key === (parent || "/") || r.key === `${parent}/[...]`));
+    if (!others.length) continue;
+    findings.push({
+      rule: "optional-catch-all-conflict",
+      severity: "error",
+      file: optional.file,
+      message: `${optional.display} also matches ${others.map((r) => r.display).join(" and ")}, which ${others.map((r) => r.file).join(" and ")} already handle${others.length === 1 ? "s" : ""}. Next.js refuses to build with this.`,
+      fix: "Delete one of the files, or use a required catch-all [...name] next to the page of the parent URL.",
+      docs: DOCS.dynamic,
+    });
+  }
+  return findings;
+};
+
 export const slugNameMismatch: Rule = (ctx) => {
   if (!ctx.appDir) return [];
   const findings: Finding[] = [];

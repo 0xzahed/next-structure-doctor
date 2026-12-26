@@ -2,6 +2,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { DOCS } from "../docs.js";
 import type { Context, Finding, Rule } from "../types.js";
+import { rendersTag } from "../render.js";
 import { classify, exportsHttpMethod, hasDefaultExport, hasUseClient, split, SRC_EXT } from "../util.js";
 
 const rel = (ctx: Context, f: string) => `${ctx.appDir}/${f}`;
@@ -39,18 +40,31 @@ export const rootLayout: Rule = (ctx) => {
     });
   }
   const roots = new Set(pageDirs.map(topLayoutOf).filter((d): d is string => d !== null));
+  const layoutFile = (d: string) => `${ctx.appDir}/${ctx.appFiles.find((f) => split(f).dir === d && split(f).name === "layout" && SRC_EXT.test(f))}`;
+  const pageFile = (d: string) => `${ctx.appDir}/${ctx.appFiles.find((f) => split(f).dir === d && split(f).name === "page" && SRC_EXT.test(f))}`;
   for (const d of roots) {
-    const file = `${ctx.appDir}/${ctx.appFiles.find((f) => split(f).dir === d && split(f).name === "layout" && SRC_EXT.test(f))}`;
-    const src = ctx.read(file);
-    const hasHtml = /<html[\s>]/.test(src);
-    const hasBody = /<body[\s>]/.test(src);
-    if (!hasHtml || !hasBody) {
+    const file = layoutFile(d);
+    // The tag may also come from a component that the layout renders, or from a layout further down, such as app/[locale]/layout.tsx.
+    const uncovered = (tag: string): string[] => {
+      if (rendersTag(ctx, file, tag) !== "no") return [];
+      return pageDirs.filter((page) => {
+        if (topLayoutOf(page) !== d) return false;
+        const parts = page ? page.split("/") : [];
+        const below = parts.map((_, i) => parts.slice(0, i + 1).join("/")).filter((x) => x.length > d.length && layouts.has(x));
+        return ![...below.map(layoutFile), pageFile(page)].some((f) => rendersTag(ctx, f, tag) !== "no");
+      });
+    };
+    const html = uncovered("html");
+    const body = uncovered("body");
+    if (html.length || body.length) {
+      const pages = [...new Set([...html, ...body])];
+      const all = pages.length === pageDirs.filter((page) => topLayoutOf(page) === d).length;
       findings.push({
         rule: "root-layout-html-body",
         severity: "error",
         file,
-        message: `The root layout is missing ${[!hasHtml && "<html>", !hasBody && "<body>"].filter(Boolean).join(" and ")}.`,
-        fix: "Render <html> and <body> in the root layout. Nested layouts must not render them.",
+        message: `The root layout is missing ${[html.length && "<html>", body.length && "<body>"].filter(Boolean).join(" and ")}${all ? "" : `, and no layout below it adds that for ${pages.length} page(s), for example ${pageFile(pages[0]!)}`}.`,
+        fix: "Render <html> and <body> once for every page, normally in the root layout.",
         docs: DOCS.layout,
       });
     }
@@ -107,9 +121,8 @@ export const globalErrorHtml: Rule = (ctx) => {
   for (const f of ctx.appFiles) {
     const { dir, name } = split(f);
     if (dir !== "" || name !== "global-error" || !SRC_EXT.test(f)) continue;
-    const src = ctx.read(rel(ctx, f));
-    const hasHtml = /<html[\s>]/.test(src);
-    const hasBody = /<body[\s>]/.test(src);
+    const hasHtml = rendersTag(ctx, rel(ctx, f), "html") !== "no";
+    const hasBody = rendersTag(ctx, rel(ctx, f), "body") !== "no";
     if (!hasHtml || !hasBody) {
       findings.push({
         rule: "global-error-html-body",
